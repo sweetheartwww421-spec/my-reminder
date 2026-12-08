@@ -1,0 +1,4 @@
+[build]
+  command = "mkdir -p public functions/lib && cp index.html sw.js manifest.webmanifest *.png public/ && cp push.mjs remind-morning.mjs remind-evening.mjs functions/ && cp lib.mjs functions/lib/"
+  publish = "public"
+  functions = "functions"
