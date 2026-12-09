@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#f1f4ff;--card:#fff;--text:#38334a;--muted:#7d788f;--pink:#f9cfe0;--green:#cdeccf;--blue:#cfe3f8;--purple:#e2d6f7;--orange:#ffdcb8;--gray:#e4e3e8}
+:root{--bg:#f1f4ff;--card:#fff;--text:#38334a;--muted:#7d788f;--pink:#f9cfe0;--green:#cdeccf;--blue:#cfe3f8;--purple:#e2d6f7;--orange:#ffdcb8;--gray:#e4e3e8;--yellow:#fff0a3;--mint:#c9eeea}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,"Noto Sans Thai",sans-serif}
 main{max-width:1000px;margin:auto;padding:16px}
@@ -23,19 +23,20 @@ button{background:var(--purple);border:0;cursor:pointer}.soft{background:#fff;bo
 nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}nav button{background:#fff}nav button[aria-pressed=true]{background:var(--purple);font-weight:700}
 .quick input[name=subject]{flex:1 1 100%}.filter{display:block;margin-bottom:10px}
 .meter{display:grid;grid-template-columns:5.5em 1fr 2.8em;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}.meter b{text-align:right}
-.alerts{background:var(--orange);margin-bottom:12px}.alerts p{margin:4px 0;overflow-wrap:anywhere}.settings{margin-top:12px}.settings label{display:block;padding:4px 0}
+.alerts{margin-bottom:12px}.note{display:flex;gap:8px;align-items:center;background:var(--purple);border-radius:12px;padding:10px 12px;margin-top:8px;overflow-wrap:anywhere}.note.late{background:var(--orange)}.note div{flex:1;min-width:0}.note b,.note span{display:block}.note span{font-size:.85rem}.settings{margin-top:12px}.settings label{display:block;padding:4px 0}
 .backups{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .brand{display:flex;gap:10px;align-items:center;margin-bottom:8px}.brand img{width:64px;height:64px}.brand strong{display:block;font-size:1.7rem;line-height:1.2;color:#53639f}.brand span{display:block;font-size:.8rem;color:var(--muted)}
 #splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(#dbe3ff,#fde7f1);color:#53639f;animation:bye .4s 1.6s forwards}#splash img{width:min(240px,65vw)}#splash strong{font-size:2.4rem}
 @keyframes bye{to{opacity:0;visibility:hidden}}
 .advice{display:block;font-size:.85rem;margin-top:4px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:12px 0}
 .stats div{border-radius:16px;padding:10px 4px;text-align:center;font-size:.8rem}.stats b{display:block;font-size:1.5rem}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
-.task{display:block;width:100%;text-align:left;background:var(--blue);margin-top:8px;overflow-wrap:anywhere}
-.task.important{background:var(--pink)}.task.urgent{background:var(--orange)}.task.done{background:var(--green)}.task.cancelled{background:var(--gray)}
+.task{background:var(--blue);border-radius:12px;margin-top:8px;overflow-wrap:anywhere}.task .open{display:block;width:100%;text-align:left;background:none}
+.check{margin:0 12px 10px;min-height:44px;background:#fff;border:1px solid #0001}.check[aria-pressed=true]{background:#8fd19a;font-weight:700}
+.task.important{background:var(--yellow)}.task.urgent{background:var(--orange)}.task.done{background:var(--green)}.task.cancelled{background:var(--gray)}
 .tag{display:inline-block;font-size:.75rem;border-radius:8px;padding:0 6px;margin:4px 4px 0 0;background:#fff9}
-.tag.due{background:var(--purple)}.tag.important{background:var(--pink);border:1px solid #fff}
+.tag.due{background:var(--purple)}.tag.important{background:var(--yellow);border:1px solid #fff}
 .bar{height:14px;background:var(--gray);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#8fd19a}
 footer{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 .warn{background:var(--orange);padding:10px;border-radius:12px}
@@ -115,7 +116,7 @@ const Logic = (() => {
   const isExam = t => t.type === 'exam';
   // สอบ: จบเมื่อเลยวันเวลาสอบ (อ่านพร้อมแล้วยังต้องแสดงจนถึงวันสอบ)
   const closed = (t, now) => t.progress === 'cancelled' || (isExam(t)
-    ? daysLeft(t, now) < 0 || (daysLeft(t, now) === 0 && !!t.time && t.time < clock(now))
+    ? !!t.examDone || daysLeft(t, now) < 0 || (daysLeft(t, now) === 0 && !!t.time && t.time < clock(now))
     : t.progress === 'done' && t.submit !== 'pending');
   const overdue = (t, now) => !isExam(t) && !closed(t, now) && (daysLeft(t, now) < 0 || (daysLeft(t, now) === 0 && !!t.time && t.time < clock(now)));
   const group = (t, now) => { const d = daysLeft(t, now); return overdue(t, now) ? 0 : d === 0 ? 1 : d === 1 ? 2 : d <= 3 ? 3 : 4; };
@@ -192,7 +193,7 @@ function commit(next) {
 function card(t) {
   const urgent = !Logic.closed(t) && Logic.daysLeft(t) <= 1;
   const state = t.progress === 'cancelled' ? 'cancelled' : Logic.closed(t) ? 'done' : urgent ? 'urgent' : t.priority;
-  const b = el('button', 'task ' + state, (Logic.isExam(t) ? '✏️ สอบ: ' : '') + t.title); b.type = 'button';
+  const wrap = el('div', 'task ' + state), b = el('button', 'open', (Logic.isExam(t) ? '✏️ สอบ: ' : '') + t.title); b.type = 'button';
   const tags = el('div');
   if (t.subject) tags.append(el('span', 'tag', '📚 ' + t.subject));
   if (t.priority === 'important') tags.append(el('span', 'tag important', '★ สำคัญ'));
@@ -200,8 +201,23 @@ function card(t) {
   tags.append(el('span', 'tag', (Logic.isExam(t) ? {todo: 'ยังไม่ได้อ่าน', doing: 'กำลังอ่าน', done: 'อ่านพร้อมแล้ว', cancelled: 'ยกเลิก'} : {todo: 'ยังไม่เริ่ม', doing: 'กำลังทำ', done: 'เสร็จแล้ว', cancelled: 'ยกเลิก'})[t.progress]));
   if (t.progress !== 'cancelled' && !Logic.isExam(t)) tags.append(el('span', 'tag', {pending: 'ยังไม่ส่ง', sent: 'ส่งแล้ว', none: 'ไม่ต้องส่ง'}[t.submit]));
   b.append(tags);
-  const tip = Logic.advice(t); if (tip) b.append(el('span', 'advice', '⚠️ ' + tip)); b.onclick = () => open(t);
-  return b;
+  const tip = Logic.advice(t); if (tip) b.append(el('span', 'advice', '⚠️ ' + tip)); b.onclick = () => open(t); wrap.append(b);
+  if (t.progress !== 'cancelled') {
+    const exam = Logic.isExam(t), on = exam ? !!t.examDone : t.progress === 'done' && t.submit !== 'pending';
+    const label = exam ? 'สอบแล้ว' : t.submit === 'none' ? 'เสร็จแล้ว' : 'ส่งงานแล้ว';
+    const c = el('button', 'check', (on ? '✅ ' : '⬜ ') + label); c.type = 'button'; c.setAttribute('aria-pressed', on);
+    c.onclick = () => commit(tasks.map(x => x.id === t.id ? tick(x, !on) : x));
+    wrap.append(c);
+    if (on) wrap.className = 'task done';
+  }
+  return wrap;
+}
+
+function tick(t, on) {
+  if (Logic.isExam(t)) return {...t, examDone: on};
+  if (on) return {...t, prev: {progress: t.progress, submit: t.submit}, progress: 'done', submit: t.submit === 'none' ? 'none' : 'sent'};
+  const {prev, ...rest} = t;
+  return {...rest, ...(prev || {progress: 'doing', submit: t.submit === 'none' ? 'none' : 'pending'})};
 }
 
 function section(title, list, empty) {
@@ -238,9 +254,10 @@ function render() {
   $('#subjectFilter').value = subject;
   const shown = tasks.filter(t => !subject || t.subject === subject);
   const sorted = [...shown].sort(Logic.compare(now)), open = sorted.filter(t => !Logic.closed(t)), left = t => Logic.daysLeft(t, now);
+  const work = open.filter(t => !Logic.isExam(t));
   const todayList = open.filter(t => left(t) <= 0), tomorrow = open.filter(t => left(t) === 1);
   const urgent = open.filter(t => left(t) <= 1);
-  $('#overview').replaceChildren(...[['วันนี้/ค้าง', todayList.length, 'purple'], ['พรุ่งนี้', tomorrow.length, 'blue'], ['เร่งด่วน', urgent.length, 'orange'], ['งานค้าง', open.length, 'pink']]
+  $('#overview').replaceChildren(...[['งานวันนี้/เลย', work.filter(t => left(t) <= 0).length, 'purple'], ['งานพรุ่งนี้', work.filter(t => left(t) === 1).length, 'blue'], ['งานเร่งด่วน', work.filter(t => left(t) <= 1).length, 'orange'], ['งานค้าง', work.length, 'pink'], ['สอบที่จะถึง', open.length - work.length, 'mint']]
     .map(([label, n, c]) => { const d = el('div', '', label); d.style.background = `var(--${c})`; d.prepend(el('b', '', n)); return d; }));
   const [from, to] = Logic.week(now);
   const inWeek = shown.filter(t => !Logic.isExam(t) && t.progress !== 'cancelled' && t.due >= from && t.due <= to), done = inWeek.filter(t => t.progress === 'done').length;
@@ -252,7 +269,8 @@ function render() {
   const views = {
     home: ['🏠 หน้าหลัก'],
     week: ['📊 สรุป', []],
-    exam: ['✏️ วันสอบ', exams],
+    work: ['📌 งาน', work],
+    exam: ['✏️ สอบ', exams],
     today: ['☀️ วันนี้', open.filter(t => left(t) <= 0 || t.priority === 'important')],
     tomorrow: ['🌙 พรุ่งนี้', tomorrow],
     soon: ['📆 3 วัน', open.filter(t => left(t) >= 1 && left(t) <= 3)],
@@ -276,12 +294,12 @@ function render() {
     if (view === 'tomorrow' && list.length) parts.unshift(el('p', 'warn', '💡 เตรียมงานของพรุ่งนี้ไว้ตั้งแต่วันนี้ จะได้ไม่ต้องรีบ'));
     $('#board').replaceChildren(...parts);
   } else $('#board').replaceChildren(
-    section('☀️ ต้องทำวันนี้', todayList, 'วันนี้ไม่มีงานค้าง'),
+    section('☀️ งานที่ต้องทำวันนี้', work.filter(t => left(t) <= 0), 'วันนี้ไม่มีงานค้าง'),
     section('✏️ วันสอบที่จะมาถึง', exams, 'ยังไม่มีวันสอบ'),
-    section('🌙 ส่ง/สอบพรุ่งนี้', tomorrow.filter(t => t.submit !== 'none' || Logic.isExam(t)), 'พรุ่งนี้ไม่มีงานต้องส่งหรือสอบ'),
-    section('⏰ ใกล้หมดเขต', urgent, 'ไม่มีงานเร่งด่วน'),
-    section('★ งานสำคัญ', open.filter(t => t.priority === 'important'), 'ไม่มีงานสำคัญค้าง'),
-    section('🗓️ กำหนดส่งที่จะมาถึง', open.filter(t => t.due && left(t) >= 1), 'ยังไม่มีกำหนดส่งข้างหน้า'),
+    section('🌙 งานส่งพรุ่งนี้', work.filter(t => left(t) === 1), 'พรุ่งนี้ไม่มีงานต้องส่ง'),
+    section('⏰ งานใกล้หมดเขต', work.filter(t => left(t) <= 1), 'ไม่มีงานเร่งด่วน'),
+    section('★ งานสำคัญ', work.filter(t => t.priority === 'important'), 'ไม่มีงานสำคัญค้าง'),
+    section('🗓️ กำหนดส่งที่จะมาถึง', work.filter(t => t.due && left(t) >= 1), 'ยังไม่มีกำหนดส่งข้างหน้า'),
     weekly,
     section('📝 ไม่มีกำหนด', rest, 'ไม่มีรายการ'),
     section('✅ เสร็จหรือยกเลิก', finished, 'ยังไม่มีรายการ'));
@@ -369,9 +387,13 @@ function renderAlerts() {
   const s = Notify.read(), items = Notify.due(tasks, s.leads), fresh = items.filter(i => !s.seen[i.key]);
   const box = $('#alerts');
   box.hidden = !fresh.length;
-  const ok = el('button', 'soft', 'รับทราบ'); ok.type = 'button';
-  ok.onclick = () => { const n = Notify.read(); fresh.forEach(i => n.seen[i.key] = 1); Notify.write(n); renderAlerts(); };
-  box.replaceChildren(el('h2', '', `🔔 แจ้งเตือน (${fresh.length})`), ...fresh.map(i => el('p', '', `${i.title} — ${i.body}`)), ok);
+  box.replaceChildren(el('h2', '', `🔔 แจ้งเตือน (${fresh.length})`), ...fresh.map(i => {
+    const item = el('div', 'note' + (i.key.endsWith('|late') ? ' late' : '')), text = el('div');
+    text.append(el('b', '', i.title), el('span', '', i.body));
+    const ok = el('button', 'soft', 'รับทราบ'); ok.type = 'button';
+    ok.onclick = () => { const n = Notify.read(); n.seen[i.key] = 1; Notify.write(n); renderAlerts(); };
+    item.append(text, ok); return item;
+  }));
   document.querySelectorAll('[name=lead]').forEach(c => c.checked = s.leads.includes(Number(c.value)));
   const allowed = canNotify() && Notification.permission === 'granted';
   $('#allow').hidden = !canNotify() || Notification.permission !== 'default';
